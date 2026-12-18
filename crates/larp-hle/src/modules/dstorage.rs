@@ -636,7 +636,9 @@ fn total_ram_gib() -> Option<u64> {
     None
 }
 
-/// Physical-RAM worker tiers matching `larp_gpu::pipeline::make::memory_cap`.
+/// Physical-RAM worker tiers. These follow `larp_gpu::pipeline::make::memory_cap`
+/// except at 25-32 GiB, where DStorage keeps 12 workers and pipeline
+/// compilation keeps 8 (#239, #244). Both values are pinned by tests.
 ///
 /// RAM shared with pipeline compilation, staging and per-worker decode
 /// buffers limits the default worker pool. Explicit worker overrides
