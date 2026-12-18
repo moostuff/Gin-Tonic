@@ -248,9 +248,41 @@ fn staging_floor(ram_gib: Option<u64>) -> u64 {
     }
 }
 
+/// Bounds of `LARP_DSTORAGE_STAGING_MB`, in MiB: the console's default up
+/// to 1 GiB.
+const STAGING_OVERRIDE_MB: std::ops::RangeInclusive<u64> = 32..=1024;
+
+/// `LARP_DSTORAGE_STAGING_MB=<n>`, experimental and opt-in: the staging
+/// floor in MiB, in place of [`staging_floor`]'s RAM tiers. Clamped to
+/// [`STAGING_OVERRIDE_MB`]; unset, empty or not a number keeps the tiers.
+fn staging_override(raw: Option<&str>) -> Option<u64> {
+    let mb = raw?.trim().parse::<u64>().ok()?;
+    let (least, most) = (*STAGING_OVERRIDE_MB.start(), *STAGING_OVERRIDE_MB.end());
+    Some(mb.clamp(least, most) << 20)
+}
+
+/// The staging floor for this run: [`staging_override`] if set, else
+/// [`staging_floor`]. Read once.
+fn staging_limit() -> u64 {
+    static LIMIT: OnceLock<u64> = OnceLock::new();
+    *LIMIT.get_or_init(|| {
+        let raw = std::env::var("LARP_DSTORAGE_STAGING_MB").ok();
+        match staging_override(raw.as_deref()) {
+            Some(bytes) => {
+                tracing::info!(
+                    mb = bytes >> 20,
+                    "dstorage: staging floor from LARP_DSTORAGE_STAGING_MB"
+                );
+                bytes
+            }
+            None => staging_floor(total_ram_gib()),
+        }
+    })
+}
+
 /// The title asks for 32 MiB and stops if this fails.
 extern "system" fn set_staging_buffer_size(_: Factory, size: u32) -> HRESULT {
-    let effective = u64::from(size).max(staging_floor(total_ram_gib()));
+    let effective = u64::from(size).max(staging_limit());
     tracing::debug!(size, effective, "dstorage: staging buffer size");
     if let Some(scheduler) = scheduler() {
         scheduler.set_staging(effective);
@@ -724,7 +756,7 @@ fn scheduler() -> Option<&'static Scheduler> {
                 next_id: 0,
                 next_seq: 0,
                 staged: 0,
-                staging: staging_floor(total_ram_gib()),
+                staging: staging_limit(),
                 starved: false,
                 clock: [0; 4],
                 now: 0,
@@ -2474,6 +2506,14 @@ mod queue_tests {
         assert_eq!(staging_floor(Some(14)), 64 << 20);
         assert_eq!(staging_floor(Some(19)), 64 << 20);
         assert_eq!(staging_floor(Some(20)), 96 << 20);
+        assert_eq!(staging_override(None), None);
+        assert_eq!(staging_override(Some("")), None);
+        assert_eq!(staging_override(Some("big")), None);
+        assert_eq!(staging_override(Some("-1")), None);
+        assert_eq!(staging_override(Some(" 192 ")), Some(192 << 20));
+        assert_eq!(staging_override(Some("8")), Some(32 << 20));
+        assert_eq!(staging_override(Some("4096")), Some(1024 << 20));
+        assert_eq!(staging_override(Some("99999")), Some(1024 << 20));
         let limit = scratch::RETAIN_CAP as u32;
         assert_eq!(staging_bytes(&test_req(limit, 0)), 0);
         assert_eq!(staging_bytes(&test_req(limit + 1, 0)), u64::from(limit + 1));

@@ -669,6 +669,39 @@ mod tests {
     }
 
     #[test]
+    fn shipped_kept_1024_experiment_differs_from_the_base_profile_only_in_kept_mips() {
+        let root = tempfile::tempdir().unwrap();
+        let base = root.path();
+        let mut config = Config::default();
+        config.paths.data_dir = base.join("data");
+        config.save(base).unwrap();
+        let mut imported = Vec::new();
+        for (file, text) in [
+            (
+                "rtx-12gb-60fps.json",
+                include_str!("../../../docs/tuning/rtx-12gb-60fps.json"),
+            ),
+            (
+                "rtx-12gb-60fps-kept1024.json",
+                include_str!("../../../docs/tuning/rtx-12gb-60fps-kept1024.json"),
+            ),
+        ] {
+            let path = base.join(file);
+            fs::write(&path, text).unwrap();
+            let (next, values) = edit(base, config.clone(), Action::Import(path)).unwrap();
+            config = next;
+            imported.push((config.launch.clone(), values));
+        }
+        let (plain, kept) = (&imported[0], &imported[1]);
+        assert_eq!(plain.0.kept_mips_mb, None);
+        assert_eq!(kept.0.kept_mips_mb, Some(1024));
+        let mut same = kept.0.clone();
+        same.kept_mips_mb = None;
+        assert_eq!(same, plain.0);
+        assert_eq!(kept.1, plain.1);
+    }
+
+    #[test]
     fn restores_the_ini_when_saving_the_selection_fails() {
         let root = tempfile::tempdir().unwrap();
         let mut config = Config::default();
