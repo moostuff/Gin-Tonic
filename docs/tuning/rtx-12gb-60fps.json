@@ -1,0 +1,22 @@
+{
+  "name": "RTX 12 GB 60 FPS",
+  "launch": {
+    "console": "series-s",
+    "resolution": "default",
+    "dlssPreset": "K",
+    "dlssInt8": "off",
+    "asyncCompute": true,
+    "allowTearing": true,
+    "vsync": false
+  },
+  "settings": {
+    "frame_rate": "60",
+    "upscaler": "dlss",
+    "upscaler_mode": "quality",
+    "ray_reconstruction": "off",
+    "neural_rendering": "off",
+    "frame_warp": "off",
+    "frame_generation": "off",
+    "reflex": "on"
+  }
+}
