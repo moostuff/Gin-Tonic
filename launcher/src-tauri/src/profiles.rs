@@ -634,7 +634,7 @@ mod tests {
         )
         .unwrap();
         let (config, values) = edit(base, config, Action::Import(file)).unwrap();
-        assert_eq!(config.active_profile, "rtx-12gb-60fps");
+        assert_eq!(config.active_profile, "RTX 12 GB 60 FPS");
         assert_eq!(config.launch.console, "series-s");
         assert_eq!(config.launch.dlss_preset, "K");
         assert!(config.launch.async_compute && !config.launch.vsync);
@@ -650,22 +650,35 @@ mod tests {
         ] {
             assert_eq!(values[key], value, "{key}");
         }
-        // RTX 5070 as DXGI reports it (12227 MiB).
-        let hw = crate::hardware::Hardware {
-            arch: crate::hardware::architecture(Some("NVIDIA GeForce RTX 5070")),
-            gpu: Some("NVIDIA GeForce RTX 5070".into()),
-            vendor_id: Some(0x10de),
-            vram_bytes: Some(12227 << 20),
-            logical_cores: 16,
-            os: String::new(),
-            driver: None,
-            driver_version: None,
-            additional_adapters: vec![],
-        };
-        let fit = crate::budget::evaluate_config_fit(&hw, &config, &values);
-        assert_eq!(fit.arch, "blackwell");
-        assert_eq!(fit.verdict, "fits");
-        assert!(fit.reasons.is_empty() && fit.trim_actions.is_empty());
+        // RTX 5070 as DXGI reports it (12227 MiB), on 1080p, 1440p and 4K
+        // displays and with none reported (Resolution Auto follows the display).
+        for display in [
+            None,
+            Some((1920, 1080)),
+            Some((2560, 1440)),
+            Some((3840, 2160)),
+        ] {
+            let hw = crate::hardware::Hardware {
+                arch: crate::hardware::architecture(Some("NVIDIA GeForce RTX 5070")),
+                gpu: Some("NVIDIA GeForce RTX 5070".into()),
+                vendor_id: Some(0x10de),
+                vram_bytes: Some(12227 << 20),
+                display_width: display.map(|(w, _)| w),
+                display_height: display.map(|(_, h)| h),
+                logical_cores: 16,
+                os: String::new(),
+                driver: None,
+                driver_version: None,
+                additional_adapters: vec![],
+            };
+            let fit = crate::budget::evaluate_config_fit(&hw, &config, &values);
+            assert_eq!(fit.arch, "blackwell");
+            assert_eq!(fit.verdict, "fits", "{display:?}");
+            assert!(
+                fit.reasons.is_empty() && fit.trim_actions.is_empty(),
+                "{display:?}"
+            );
+        }
     }
 
     #[test]

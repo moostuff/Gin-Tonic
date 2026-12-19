@@ -1,12 +1,12 @@
 # Tuning for a 12 GB RTX card at 60 FPS
 
-`rtx-12gb-60fps.json` is a launcher profile (Profiles > Import). It imports as `rtx-12gb-60fps`.
+`rtx-12gb-60fps.json` is a launcher profile (Profiles > Import). It imports as "RTX 12 GB 60 FPS".
 It sets the cheaper choices for each GPU-heavy control and leaves frame generation off:
 
 | Control | Value | Why |
 |---|---|---|
 | Frame-rate cap | 60 | The title also sets its game-clock step from this cap |
-| Console | Series S | 1920x1080 output with DLSS Quality (1280x720 internal) |
+| Console | Series S | Resolution Auto follows your display up to 2560x1440 (0.8.1). DLSS Quality renders at 2/3 of that: 1707x960 on a 1440p display, 1280x720 on 1080p |
 | DLSS preset | K | The launcher already advises K over the heavier M and L presets |
 | Ray Reconstruction, Neural Rendering, Frame Warp | off | Experimental, with their own GPU and VRAM cost |
 | Frame generation | off | Base frames only |
@@ -35,4 +35,5 @@ That model gives a "fits" verdict for 12 GB in every combination checked, Series
 If FPS stays under 60 with this profile, read the F10 overlay.
 `VRAM NEARLY FULL` or `PREPARING PIPELINES` there points away from settings cost.
 A frame rate that does not change between Series S Quality and Performance points to the CPU side of the translation.
+If a 1440p display leaves you GPU-bound, set Resolution to 1920x1080 or DLSS to Balanced before changing anything else.
 Compare changes with matched runs (docs/development/performance.md).
